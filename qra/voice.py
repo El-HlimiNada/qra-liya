@@ -21,7 +21,8 @@ CONFIG = {
     "speech_config": {"voice_config": {"prebuilt_voice_config": {"voice_name": VOICE}}},
 }
 WRITE = """Write exactly what is said in this Moroccan Darija recording, in Arabic letters.
-Write every number, amount, hour and year in digits. Write only the words that you really hear."""
+Write every number, amount, hour and year in digits. Write only the words that you really hear.
+If nobody speaks, answer with nothing."""
 
 
 def words(text):
@@ -30,7 +31,7 @@ def words(text):
 
 
 def numbers(text):
-    return set(re.findall(r"\d+", re.sub(r"(?<=\d)[\s.,](?=\d{3}\b)", "", text)))
+    return set(int(n) for n in re.findall(r"\d+", re.sub(r"(?<=\d)[\s.,](?=\d{3}\b)", "", text)))
 
 
 def says_the_same(text, heard):

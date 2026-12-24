@@ -1,6 +1,7 @@
 """Small corrections that make the text easier to read aloud in Darija."""
 import re
 
+MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "ماي", "يونيو", "يوليوز", "غشت", "شتنبر", "أكتوبر", "نونبر", "دجنبر"]
 SWAPS = [
     (r"(?<=\d),00(?!\d)", ""),                                   # 240,00 -> 240
     (r"(?<=\d)[ .\u00a0\u202f](?=\d{3}(?!\d))", ""),             # 2 500 -> 2500
@@ -12,7 +13,13 @@ SWAPS = [
 FORMAL = ["هذا", "هذه", "يجب", "سوف", "لكي", "الذي", "التي", "الآن", "الحضور", "مصحوبين", "يرجى", "المرجو"]
 
 
+def date_in_words(found):
+    day, month, year = found.groups()
+    return f"{int(day)} {MONTHS[int(month) - 1]} {year}" if 1 <= int(month) <= 12 else found.group()
+
+
 def tidy(text):
+    text = re.sub(r"(?<!\d)(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?!\d)", date_in_words, text)      # 22/01/2027 -> 22 يناير 2027
     for old, new in SWAPS:
         text = re.sub(old, new, text)
     return text.strip()

@@ -8,6 +8,7 @@ from google import genai
 from google.genai import errors, types
 
 from qra.language import problems, tidy
+from qra.voice import listen
 
 MODEL = os.environ.get("READ_MODEL", "gemini-3.5-flash-lite")
 BACKUP = os.environ.get("BACKUP_MODEL", "gemini-3.1-flash-lite")      # used when the first model is busy or slow
@@ -49,10 +50,12 @@ Examples of the style (these are other papers, never copy their content):
 
 ASK = RULES + """
 
-The person now asks a question about this paper, in the audio recording. Answer in 1 or 2 short sentences.
-- question: what the person asked, in Darija.
-- answer: the answer. If the paper does not say it, say "هادشي ما مكتوبش ف الورقة" and who to ask instead.
-- If you cannot understand the recording, leave question empty and ask them kindly to repeat."""
+The person now asks a question about this paper. Answer exactly that question, in 1 or 2 short sentences.
+Look at the first word: شحال is how much or how many, فين is where, وقتاش or فوقاش is when, شكون is who, علاش is why.
+If the paper does not say the answer, say "هادشي ما مكتوبش ف الورقة" and who to ask instead.
+Medicines: say "سول الصيدلي، هو اللي يشرح ليك".
+
+Question: """
 
 REWRITE = """Rewrite the texts of this JSON in simple spoken Moroccan Darija, in Arabic letters only, with no Latin letters
 and no formal Arabic. Keep the same meaning and exactly the same numbers. Keep empty texts empty.
@@ -69,7 +72,7 @@ def schema(**fields):
 
 READ_SCHEMA = schema(readable={"type": "boolean"}, kind={"type": "string", "enum": KINDS},
                      title=TEXT, what=TEXT, where=TEXT, todo=TEXT, amounts=TEXTS, dates=TEXTS)
-ASK_SCHEMA = schema(question=TEXT, answer=TEXT)
+ASK_SCHEMA = schema(answer=TEXT)
 
 
 SPOKEN = ["title", "what", "where", "todo"]
@@ -118,6 +121,9 @@ def read_paper(client, photo):
 
 
 def answer_question(client, photo, recording):
-    reply = ask_model(client, [types.Part.from_bytes(data=photo, mime_type="image/jpeg"),
-                               types.Part.from_bytes(data=recording, mime_type="audio/wav"), ASK], ASK_SCHEMA)
-    return {field: tidy(text) for field, text in reply.items()}
+    """First write down the question alone, so that the paper cannot change what was heard. Then answer it."""
+    question = listen(client, recording).strip()
+    if not question:
+        return {"question": "", "answer": "ما سمعتكش مزيان، عاود سول"}
+    reply = ask_model(client, [types.Part.from_bytes(data=photo, mime_type="image/jpeg"), ASK + question], ASK_SCHEMA)
+    return {"question": question, "answer": tidy(reply["answer"])}

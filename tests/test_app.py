@@ -75,6 +75,8 @@ def test_check_finds_mistakes():
 
 def test_corrections_by_rule():
     assert tidy("هذا عقد، الكرا 2 500,00 DH، يوم 11 يناير 2027") == "هادا عقد، الكرا 2500 درهم، نهار 11 يناير 2027"
+    assert tidy("خاصك تخلص قبل 22/01/2027") == "خاصك تخلص قبل 22 يناير 2027"
+    assert tidy("99/99/2027") == "99/99/2027"
     assert tidy("مصحوبين بالبطاقة") == "وتجيب معاك البطاقة"
 
 
@@ -113,3 +115,13 @@ def test_voice_is_checked(monkeypatch):
     sounds = iter([short, short])
     with pytest.raises(ValueError):
         voice.speak(None, text)
+
+
+def test_question_is_heard_before_the_paper_is_read(monkeypatch):
+    seen = []
+    monkeypatch.setattr(reader, "listen", lambda client, sound: "فين نخلص؟")
+    monkeypatch.setattr(reader, "ask_model", lambda client, parts, schema: seen.append(parts[-1]) or {"answer": "هادشي ما مكتوبش ف الورقة"})
+    assert reader.answer_question(None, b"", b"RIFF")["question"] == "فين نخلص؟"
+    assert seen[0].endswith("فين نخلص؟")
+    monkeypatch.setattr(reader, "listen", lambda client, sound: " ")
+    assert reader.answer_question(None, b"", b"RIFF")["question"] == "" and len(seen) == 1

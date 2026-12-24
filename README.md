@@ -1,0 +1,37 @@
+# Qra Liya (قرا ليا)
+
+Take a photo of any paper and hear, in simple Moroccan Darija, **what it says, where to go and what to do**. Then ask a question about it by voice. Made for people who cannot read.
+
+## How it works
+
+1. The phone takes the photo and makes it smaller (`public/`, plain HTML, CSS and JavaScript, can be installed on the phone).
+2. A small FastAPI service (`api/index.py`) checks the file and sends it to a Gemini model, which must answer in a fixed JSON format (`qra/reader.py`).
+3. The answer is shown as three cards and read aloud (`qra/voice.py`). Every recording is written down again by a second model: if a number is missing or the words are different, it is refused. If the paper is not clear, the app asks for a new photo instead of guessing.
+
+## Safety rules
+
+- Only what is written on the paper is said. If the answer is not there, the app says so.
+- Medicines: the app never says a name or a dose, it sends the person to a pharmacist.
+- The service saves no photo, question or answer.
+- **Test version:** it uses the free Gemini tier, where Google may use the content to improve its products. Do not send papers with personal information.
+
+## Run it
+
+```
+pip install -r requirements-dev.txt
+export GEMINI_API_KEY=...
+uvicorn api.index:app --reload
+```
+
+Tests: `pytest`. With Docker: `docker build -t qra-liya .` then `docker run -p 8000:8000 -e GEMINI_API_KEY=... qra-liya`.
+
+## Evaluation
+
+`python eval/run.py` makes 8 invented papers (bill, bank card, blood test, school, town hall, contract, prescription and one blurred paper), reads them with the real model and checks the facts automatically. It is a first check on clean invented papers, not a measure on real ones.
+
+| Reading, 24 December 2026 | facts correct | also pure Darija |
+|---|---|---|
+| gemini-3.5-flash-lite, first instructions | 8 / 8 | not checked (some answers were in Latin letters) |
+| gemini-3.5-flash-lite, stricter instructions | 8 / 8 | 6 / 8 |
+
+The app reads with gemini-3.6-flash, whose Darija sounded more natural in the same test, and uses gemini-3.5-flash-lite when the first one is busy. Free limits on that day: 20 readings a day with the first model, 500 requests a day with the second.

@@ -1,0 +1,7 @@
+*.ttf
+__pycache__/
+.env*
+.vercel
+papers/
+.pytest_cache/
+PUSH-GITHUB.bat

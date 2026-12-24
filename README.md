@@ -34,4 +34,4 @@ Tests: `pytest`. With Docker: `docker build -t qra-liya .` then `docker run -p 8
 | gemini-3.5-flash-lite, first instructions | 8 / 8 | not checked (some answers were in Latin letters) |
 | gemini-3.5-flash-lite, stricter instructions | 8 / 8 | 6 / 8 |
 
-The app reads with gemini-3.6-flash, whose Darija sounded more natural in the same test, and uses gemini-3.5-flash-lite when the first one is busy. Free limits on that day: 20 readings a day with the first model, 500 requests a day with the second.
+The bigger free models (gemini-3.6-flash, gemini-3.8-flash) wrote nicer Darija but often took more than 20 seconds or answered "high demand", so the app uses the small one and corrects its language (`qra/language.py`), first by rule, then with one rewrite that must keep the same numbers.

@@ -13,6 +13,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "eval")]
 from api import index  # noqa: E402
 from check import check  # noqa: E402
 from qra import reader, voice  # noqa: E402
+from qra.language import tidy  # noqa: E402
 
 PAPER = {"readable": True, "kind": "bill", "title": "فاتورة", "what": "خاصك 240 درهم", "where": "", "todo": "", "amounts": [], "dates": []}
 
@@ -70,6 +71,18 @@ def test_check_finds_mistakes():
     assert check("x", {**PAPER, "what": "2 500 درهم و 5.000"}, ["2500", "5000"], []) == []
     assert check("x", {**PAPER, "what": "3 مرات"}, ["240"], ["3"]) == ["missing 240", "said 3"]
     assert check("x", {**PAPER, "what": "هذه facture"}, [], []) == ["Latin letters: facture", "formal Arabic: هذه"]
+
+
+def test_corrections_by_rule():
+    assert tidy("هذا عقد، الكرا 2 500,00 DH، يوم 11 يناير 2027") == "هادا عقد، الكرا 2500 درهم، نهار 11 يناير 2027"
+    assert tidy("مصحوبين بالبطاقة") == "وتجيب معاك البطاقة"
+
+
+def test_new_version_must_keep_the_numbers(monkeypatch):
+    paper = {**PAPER, "what": "facture ديال 240 درهم"}
+    for text, kept in [("فاتورة ديال 240 درهم", True), ("فاتورة ديال 24 درهم", False)]:
+        monkeypatch.setattr(reader, "ask_model", lambda *a, text=text: {**PAPER, "what": text})
+        assert (reader.in_darija(None, paper)["what"] == text) is kept
 
 
 def test_second_model_when_the_first_is_busy():

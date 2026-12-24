@@ -24,7 +24,7 @@ async function toJpeg(source, width, height) {
   return new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.85));
 }
 
-async function post(url, fields, ms = 45000) {
+async function post(url, fields, ms = 55000) {
   const json = fields.text !== undefined, body = json ? JSON.stringify(fields) : new FormData();
   if (!json) for (const [name, blob] of Object.entries(fields)) body.append(name, blob, name);
   const reply = await fetch(url, { method: "POST", body, headers: json ? { "Content-Type": "application/json" } : {}, signal: AbortSignal.timeout(ms) });

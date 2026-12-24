@@ -23,6 +23,11 @@ Language, for every text you write, even when the paper is in French:
   "باش" and not "لكي", "دابا" and not "الآن".
 - Keep numbers, amounts, hours and dates in digits, with the month in words as people say it: 15 يناير 2027.
   Leave out empty decimals: 240 درهم, not 240,00.
+- Never write a French word in Arabic letters, except words that everybody says. Say the everyday meaning:
+  glycémie = السكر ف الدم, cholestérol = الكوليسترول, à jeun depuis 12 heures = صايم 12 ساعة, avant 10 h = قبل 10 ديال الصباح,
+  ordonnance = ورقة ديال الدوا, laboratoire = المختبر, loyer = الكرا, dépôt de garantie = الضمانة, préavis = خاصك تعلم قبل,
+  date limite = آخر نهار, taxe = الضريبة, agence = الوكالة, convocation = استدعاء, attestation = شهادة.
+  If you are not sure of a word, leave it out. Every sentence must be complete and easy to understand.
 
 Rules:
 - Use only what is written on the paper. Never guess a number, a date, a name or a place.

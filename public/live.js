@@ -32,11 +32,11 @@ export class Live {
   async say(text) {
     for (let attempt = 0; attempt < 2; attempt++) {
       this.setState("thinking"); this.seconds = 0; this.said = ""; this.skip = false;
-      this.send({ clientContent: { turns: [{ role: "user", parts: [...this.context, { text: "SAY: " + text }] }], turnComplete: true } }); this.context = [];
+      this.send({ clientContent: { turns: [{ role: "user", parts: [...this.context, { text: `««${text}»»` }] }], turnComplete: true } }); this.context = [];
       const finished = await Promise.race([new Promise((done) => { this.finish = done; }), sleep(30000).then(() => false)]);
       this.finish = null;
       if (!finished || this.closed) return false;
-      const extra = (this.said.match(/\d+/g) || []).some((n) => !text.includes(n));          // a number that is not in the text
+      const extra = (this.said.match(/\d+/g) || []).some((n) => !text.includes(n)) || /say/i.test(this.said);   // something that is not in the text
       if (this.seconds >= text.length * 0.035 && !extra) return true;                          // else it was cut: read it again
     }
     return true;

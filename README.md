@@ -44,7 +44,8 @@ Tests: `pytest`. With Docker: `docker build -t qra-liya .` then `docker run -p 8
 | gemini-3.5-flash-lite, first instructions | 8 / 8 | not checked (some answers were in Latin letters) |
 | gemini-3.5-flash-lite, stricter instructions | 8 / 8 | 6 / 8 |
 | gemini-3.5-flash-lite, examples and automatic correction | 8 / 8 | 8 / 8 |
+| the same with a small word list, on 11 papers (3 more: the samples of the app) | 11 / 11 | 11 / 11 |
 
-The instructions were improved on these same 8 papers, so new papers are needed for a fair measure.
+The instructions were improved on these same papers, so new papers are needed for a fair measure.
 
 The bigger free models (gemini-3.6-flash, gemini-3.8-flash) wrote nicer Darija but often took more than 20 seconds or answered "high demand", so the app uses the small one and corrects its language (`qra/language.py`), first by rule, then with one rewrite that must keep the same numbers.

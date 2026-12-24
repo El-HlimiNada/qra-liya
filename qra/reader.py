@@ -1,4 +1,5 @@
 """Read the photo of a paper, explain it in simple Darija, and answer questions about it."""
+import datetime
 import json
 import os
 import re
@@ -7,7 +8,7 @@ import httpx
 from google import genai
 from google.genai import errors, types
 
-from qra.language import problems, tidy
+from qra.language import problems, tidy, without_latin
 from qra.voice import listen
 
 MODEL = os.environ.get("READ_MODEL", "gemini-3.5-flash-lite")
@@ -25,6 +26,7 @@ Language, for every text you write, even when the paper is in French:
 
 Rules:
 - Use only what is written on the paper. Never guess a number, a date, a name or a place.
+- Do not say the name of the person: they know who they are.
 - Medicines: say that it is a prescription and to go to a pharmacist, who will explain how to take it.
   Never say the name, the dose or how often to take a medicine, even if they ask.
 - Contracts: say every important amount (rent, deposit, pay) and the length, and advise not to sign before understanding everything.
@@ -38,6 +40,8 @@ Explain this paper:
 - what: what the paper says, one short sentence, with the amount if there is one.
 - where: where to go, only if the paper says it or if it follows directly from the kind of paper. Else empty.
 - todo: what to do or to bring, and the date limit if there is one. Else empty.
+- place: the kind of place to search on a map, 1 to 3 words, general, for example "صيدلية" or "مختبر تحاليل طبية". Else empty.
+- deadline: the date of the appointment or the last day to act, as YYYY-MM-DD, only if it is on the paper. Else empty.
 - amounts and dates: copy each one exactly as written on the paper (here Latin letters are allowed).
 
 Examples of the style (these are other papers, never copy their content):
@@ -71,7 +75,7 @@ def schema(**fields):
 
 
 READ_SCHEMA = schema(readable={"type": "boolean"}, kind={"type": "string", "enum": KINDS},
-                     title=TEXT, what=TEXT, where=TEXT, todo=TEXT, amounts=TEXTS, dates=TEXTS)
+                     title=TEXT, what=TEXT, where=TEXT, todo=TEXT, place=TEXT, deadline=TEXT, amounts=TEXTS, dates=TEXTS)
 ASK_SCHEMA = schema(answer=TEXT)
 
 
@@ -110,14 +114,24 @@ def in_darija(client, paper):
                 texts = new
         except (errors.APIError, httpx.HTTPError, ValueError):
             pass
-    return {**paper, **texts}
+    return {**paper, **{field: without_latin(text) for field, text in texts.items()}}
+
+
+def real_deadline(paper):
+    """Keep the date only if it exists in the calendar and its day and year are really in the text of the paper."""
+    try:
+        day = datetime.date.fromisoformat(paper["deadline"])
+    except ValueError:
+        return ""
+    written = {int(n) for n in re.findall(r"\d+", " ".join(paper["dates"] + [paper["todo"], paper["what"]]))}
+    return day.isoformat() if {day.day, day.year} <= written else ""
 
 
 def read_paper(client, photo):
     paper = ask_model(client, [types.Part.from_bytes(data=photo, mime_type="image/jpeg"), READ], READ_SCHEMA)
     if not paper["readable"] or not paper["what"].strip():
         return {**paper, "readable": False}
-    return in_darija(client, paper)
+    return in_darija(client, {**paper, "deadline": real_deadline(paper)})
 
 
 def answer_question(client, photo, recording):

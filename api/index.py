@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from qra import reader, voice  # noqa: E402
+from qra import reader, talk, voice  # noqa: E402
 
 MAX_BYTES = 2_000_000
 PER_MINUTE = 40
@@ -22,6 +22,11 @@ calls = defaultdict(deque)
 @lru_cache
 def client():
     return reader.make_client()
+
+
+@lru_cache
+def talk_client():
+    return talk.make_client()
 
 
 def limit(request: Request):
@@ -44,9 +49,9 @@ async def content(file: UploadFile, start: bytes):
     return data
 
 
-def run(job, *args):
+def run(job, *args, using=None):
     try:
-        return job(client(), *args)
+        return job((using or client)(), *args)
     except Exception as error:
         print("AI service error:", type(error).__name__)      # never print the paper or the answer
         raise HTTPException(502, "The AI service did not answer")
@@ -69,6 +74,11 @@ class Words(BaseModel):
 @app.post("/api/speak", dependencies=[Depends(limit)])
 def say(words: Words):
     return Response(run(voice.speak, words.text), media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/talk", dependencies=[Depends(limit)])
+def start_talk():
+    return run(talk.make_pass, using=talk_client)
 
 
 @app.get("/api/health")

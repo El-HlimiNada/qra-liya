@@ -4,16 +4,24 @@
 
 Take a photo of any paper and hear, in simple Moroccan Darija, **what it says, where to go and what to do**. Then ask a question about it by voice. Made for people who cannot read.
 
+![Qra Liya](public/og.png)
+
 ## How it works
 
 1. The phone takes the photo and makes it smaller (`public/`, plain HTML, CSS and JavaScript, can be installed on the phone).
-2. A small FastAPI service (`api/index.py`) checks the file and sends it to a Gemini model, which must answer in a fixed JSON format (`qra/reader.py`).
-3. The answer is shown as three cards and read aloud (`qra/voice.py`). Every recording is written down again by a second model: if a number is missing or the words are different, it is refused. If the paper is not clear, the app asks for a new photo instead of guessing.
+2. A small FastAPI service (`api/index.py`) sends it to a Gemini model, which must answer in a fixed JSON format (`qra/reader.py`). The language is then corrected (`qra/language.py`).
+3. **Live conversation** (`qra/talk.py`, `public/live.js`): the service gives the phone a pass for one conversation of 10 minutes at most, with the rules already fixed. The phone then talks to the voice model directly, over a WebSocket, so the voice starts in about half a second. The API key never leaves the server.
+4. The checked cards are read one by one. A sentence that was cut, or that holds a number that is not in the text, is read again.
+5. During the conversation the model can call three tools: show the nearest places on a map, put the date in the calendar, or send the explanation with WhatsApp.
+6. If the live connection is not possible, a slower way is used (`public/classic.js`, `qra/voice.py`), where every recording is written down again and checked.
+
+If the paper is not clear, the app asks for a new photo instead of guessing.
 
 ## Safety rules
 
 - Only what is written on the paper is said. If the answer is not there, the app says so.
 - Medicines: the app never says a name or a dose, it sends the person to a pharmacist.
+- Free answers in the conversation come from the model and are not checked word by word: the checked text stays on the cards.
 - The service saves no photo, question or answer.
 - **Test version:** it uses the free Gemini tier, where Google may use the content to improve its products. Do not send papers with personal information.
 

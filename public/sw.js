@@ -1,5 +1,5 @@
 // Needed to install the app on a phone. It keeps only the app's own files, never a paper or an answer.
-const NAME = "qra-2", FILES = ["/", "/style.css", "/app.js", "/icon-192.png"];
+const NAME = "qra-3", FILES = ["/", "/style.css", "/app.js", "/live.js", "/classic.js", "/mic.js", "/icon-192.png"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(NAME).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((all) => Promise.all(all.filter((n) => n !== NAME).map((n) => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", (e) => {

@@ -13,9 +13,9 @@ sys.path[:0] = [str(ROOT), str(ROOT / "eval")]
 from api import index  # noqa: E402
 from check import check  # noqa: E402
 from qra import reader, voice  # noqa: E402
-from qra.language import tidy  # noqa: E402
+from qra.language import tidy, without_latin  # noqa: E402
 
-PAPER = {"readable": True, "kind": "bill", "title": "فاتورة", "what": "خاصك 240 درهم", "where": "", "todo": "", "amounts": [], "dates": []}
+PAPER = {"readable": True, "kind": "bill", "title": "فاتورة", "what": "خاصك 240 درهم", "where": "", "todo": "", "place": "", "deadline": "", "amounts": [], "dates": []}
 
 
 def photo(kind="JPEG"):
@@ -125,3 +125,24 @@ def test_question_is_heard_before_the_paper_is_read(monkeypatch):
     assert seen[0].endswith("فين نخلص؟")
     monkeypatch.setattr(reader, "listen", lambda client, sound: " ")
     assert reader.answer_question(None, b"", b"RIFF")["question"] == "" and len(seen) == 1
+
+
+def test_date_must_be_on_the_paper():
+    paper = {**PAPER, "dates": ["10/02/2027"]}
+    assert reader.real_deadline({**paper, "deadline": "2027-02-10"}) == "2027-02-10"
+    assert reader.real_deadline({**paper, "deadline": "2027-02-28"}) == ""
+    assert reader.real_deadline({**paper, "deadline": "soon"}) == ""
+
+
+def test_latin_names_are_removed():
+    assert without_latin("هادي فاتورة ديال الما ديال Mme Amina EXEMPLE، فيها 150 درهم") == "هادي فاتورة ديال الما، فيها 150 درهم"
+    assert without_latin("جميع وكالات société Exemple Eau") == "جميع وكالات"
+
+
+def test_talk_pass(app, monkeypatch):
+    asked = {}
+    fake = SimpleNamespace(auth_tokens=SimpleNamespace(create=lambda config: asked.update(config) or SimpleNamespace(name="t1")))
+    monkeypatch.setattr(index, "talk_client", lambda: fake)
+    reply = app.post("/api/talk").json()
+    assert reply["url"].endswith("access_token=t1") and asked["uses"] == 1
+    assert "never say a name, a dose" in asked["live_connect_constraints"]["config"]["system_instruction"]

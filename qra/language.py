@@ -25,6 +25,12 @@ def tidy(text):
     return text.strip()
 
 
+def without_latin(text):
+    """Last step: names that are still in Latin letters are removed, because the voice reads them badly."""
+    text = re.sub(r"(?:(?<!\w)(?:ديال|من عند|السيدة|السيد)\s+)?[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'.-]*(?:\s+[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'.-]*)*", "", text)
+    return re.sub(r"\s+([،.])", r"\1", re.sub(r"\s{2,}", " ", text)).strip(" ،")
+
+
 def problems(text):
     latin = [f"Latin letters: {word}" for word in re.findall(r"[A-Za-zÀ-ÿ]{2,}", text)]
     return latin + [f"formal Arabic: {word}" for word in FORMAL if re.search(rf"(?<!\w){word}(?!\w)", text)]
